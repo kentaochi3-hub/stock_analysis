@@ -1,0 +1,1125 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="theme-color" content="#0a0e27">
+    <title>配当ウォッチャー</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700;900&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --bg-primary: #0a0e27;
+            --bg-secondary: #141b3d;
+            --bg-card: #1a2347;
+            --accent-green: #00ff88;
+            --accent-blue: #00d4ff;
+            --accent-red: #ff3366;
+            --accent-yellow: #ffd700;
+            --text-primary: #ffffff;
+            --text-secondary: #a0aec0;
+            --border-color: rgba(255, 255, 255, 0.1);
+        }
+
+        body {
+            font-family: 'Noto Sans JP', sans-serif;
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            min-height: 100vh;
+            padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+            background-image: 
+                radial-gradient(circle at 20% 30%, rgba(0, 255, 136, 0.05) 0%, transparent 50%),
+                radial-gradient(circle at 80% 70%, rgba(0, 212, 255, 0.05) 0%, transparent 50%);
+            background-attachment: fixed;
+            padding-bottom: 80px;
+        }
+
+        .container {
+            max-width: 600px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 30px;
+            padding-top: 20px;
+        }
+
+        h1 {
+            font-size: 32px;
+            font-weight: 900;
+            background: linear-gradient(135deg, var(--accent-green), var(--accent-blue));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            margin-bottom: 8px;
+            letter-spacing: -0.5px;
+        }
+
+        .subtitle {
+            color: var(--text-secondary);
+            font-size: 14px;
+            font-weight: 400;
+        }
+
+        /* タブナビゲーション */
+        .tab-navigation {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 24px;
+            overflow-x: auto;
+            -webkit-overflow-scrolling: touch;
+            scrollbar-width: none;
+            padding-bottom: 8px;
+        }
+
+        .tab-navigation::-webkit-scrollbar {
+            display: none;
+        }
+
+        .tab-btn {
+            flex-shrink: 0;
+            padding: 12px 20px;
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            color: var(--text-secondary);
+            font-size: 14px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            white-space: nowrap;
+        }
+
+        .tab-btn.active {
+            background: linear-gradient(135deg, var(--accent-green), var(--accent-blue));
+            color: var(--bg-primary);
+            border-color: transparent;
+        }
+
+        .tab-content {
+            display: none;
+        }
+
+        .tab-content.active {
+            display: block;
+            animation: fadeIn 0.3s ease;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .add-stock-form {
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 16px;
+            padding: 24px;
+            margin-bottom: 24px;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.3);
+        }
+
+        .form-group {
+            margin-bottom: 16px;
+        }
+
+        label {
+            display: block;
+            font-size: 13px;
+            font-weight: 500;
+            color: var(--text-secondary);
+            margin-bottom: 8px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        input, select {
+            width: 100%;
+            padding: 14px 16px;
+            background: var(--bg-secondary);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            color: var(--text-primary);
+            font-size: 16px;
+            font-family: 'JetBrains Mono', monospace;
+            transition: all 0.2s ease;
+        }
+
+        input:focus, select:focus {
+            outline: none;
+            border-color: var(--accent-green);
+            box-shadow: 0 0 0 3px rgba(0, 255, 136, 0.1);
+        }
+
+        input::placeholder {
+            color: var(--text-secondary);
+            opacity: 0.5;
+        }
+
+        .hint {
+            font-size: 12px;
+            color: var(--text-secondary);
+            margin-top: 6px;
+            font-style: italic;
+        }
+
+        button {
+            width: 100%;
+            padding: 16px;
+            background: linear-gradient(135deg, var(--accent-green), var(--accent-blue));
+            border: none;
+            border-radius: 12px;
+            color: var(--bg-primary);
+            font-size: 16px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            font-family: 'Noto Sans JP', sans-serif;
+        }
+
+        button:active {
+            transform: scale(0.98);
+        }
+
+        button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .refresh-btn {
+            background: var(--bg-card);
+            color: var(--text-primary);
+            border: 1px solid var(--border-color);
+            margin-bottom: 20px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+        }
+
+        .refresh-btn:active {
+            background: var(--bg-secondary);
+        }
+
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 12px;
+            margin-bottom: 24px;
+        }
+
+        .stat-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            padding: 16px;
+            text-align: center;
+        }
+
+        .stat-label {
+            font-size: 12px;
+            color: var(--text-secondary);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-bottom: 6px;
+        }
+
+        .stat-value {
+            font-size: 24px;
+            font-weight: 700;
+            font-family: 'JetBrains Mono', monospace;
+        }
+
+        .stock-list {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .stock-item {
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 16px;
+            padding: 20px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .rank-badge {
+            position: absolute;
+            top: 16px;
+            right: 16px;
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 700;
+            font-size: 14px;
+            font-family: 'JetBrains Mono', monospace;
+        }
+
+        .rank-1 {
+            background: linear-gradient(135deg, #ffd700, #ffed4e);
+            color: #000;
+        }
+
+        .rank-2 {
+            background: linear-gradient(135deg, #c0c0c0, #e8e8e8);
+            color: #000;
+        }
+
+        .rank-3 {
+            background: linear-gradient(135deg, #cd7f32, #e69a5a);
+            color: #000;
+        }
+
+        .rank-other {
+            background: var(--bg-secondary);
+            color: var(--text-secondary);
+        }
+
+        .stock-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: start;
+            margin-bottom: 16px;
+        }
+
+        .stock-info {
+            flex: 1;
+        }
+
+        .stock-code {
+            font-size: 20px;
+            font-weight: 700;
+            font-family: 'JetBrains Mono', monospace;
+            color: var(--accent-green);
+            margin-bottom: 4px;
+        }
+
+        .stock-name {
+            font-size: 14px;
+            color: var(--text-secondary);
+        }
+
+        .sector-badge {
+            display: inline-block;
+            padding: 4px 12px;
+            background: rgba(0, 212, 255, 0.15);
+            border: 1px solid rgba(0, 212, 255, 0.3);
+            border-radius: 6px;
+            font-size: 11px;
+            color: var(--accent-blue);
+            margin-top: 6px;
+            font-weight: 500;
+        }
+
+        .delete-btn {
+            width: 36px;
+            height: 36px;
+            background: rgba(255, 51, 102, 0.1);
+            border: 1px solid rgba(255, 51, 102, 0.2);
+            border-radius: 8px;
+            color: var(--accent-red);
+            font-size: 20px;
+            padding: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .delete-btn:active {
+            background: rgba(255, 51, 102, 0.2);
+            transform: scale(0.95);
+        }
+
+        .stock-data {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 12px;
+            padding-top: 16px;
+            border-top: 1px solid var(--border-color);
+        }
+
+        .data-item {
+            text-align: center;
+        }
+
+        .data-label {
+            font-size: 11px;
+            color: var(--text-secondary);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-bottom: 6px;
+        }
+
+        .data-value {
+            font-size: 18px;
+            font-weight: 700;
+            font-family: 'JetBrains Mono', monospace;
+        }
+
+        .yield-value {
+            color: var(--accent-green);
+            font-size: 22px;
+        }
+
+        .sector-group {
+            margin-bottom: 24px;
+        }
+
+        .sector-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 16px;
+            background: var(--bg-secondary);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            margin-bottom: 12px;
+        }
+
+        .sector-title {
+            font-size: 16px;
+            font-weight: 700;
+            color: var(--accent-blue);
+        }
+
+        .sector-count {
+            font-size: 14px;
+            color: var(--text-secondary);
+            font-family: 'JetBrains Mono', monospace;
+        }
+
+        .portfolio-form {
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 16px;
+            padding: 20px;
+            margin-bottom: 12px;
+        }
+
+        .portfolio-input-group {
+            display: grid;
+            grid-template-columns: 1fr auto;
+            gap: 8px;
+            align-items: end;
+        }
+
+        .portfolio-input-group input {
+            font-size: 14px;
+        }
+
+        .portfolio-input-group button {
+            width: auto;
+            padding: 14px 20px;
+            font-size: 14px;
+        }
+
+        .portfolio-summary {
+            background: linear-gradient(135deg, rgba(0, 255, 136, 0.1), rgba(0, 212, 255, 0.1));
+            border: 1px solid var(--accent-green);
+            border-radius: 16px;
+            padding: 24px;
+            margin-bottom: 24px;
+            text-align: center;
+        }
+
+        .portfolio-total {
+            font-size: 14px;
+            color: var(--text-secondary);
+            margin-bottom: 8px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .portfolio-amount {
+            font-size: 42px;
+            font-weight: 900;
+            color: var(--accent-green);
+            font-family: 'JetBrains Mono', monospace;
+            margin-bottom: 8px;
+        }
+
+        .portfolio-period {
+            font-size: 12px;
+            color: var(--text-secondary);
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 60px 20px;
+            color: var(--text-secondary);
+        }
+
+        .empty-state-icon {
+            font-size: 64px;
+            margin-bottom: 16px;
+            opacity: 0.3;
+        }
+
+        .error, .success {
+            border-radius: 12px;
+            padding: 16px;
+            margin-bottom: 20px;
+            font-size: 14px;
+            text-align: center;
+        }
+
+        .error {
+            background: rgba(255, 51, 102, 0.1);
+            border: 1px solid rgba(255, 51, 102, 0.3);
+            color: var(--accent-red);
+        }
+
+        .success {
+            background: rgba(0, 255, 136, 0.1);
+            border: 1px solid rgba(0, 255, 136, 0.3);
+            color: var(--accent-green);
+        }
+
+        .last-updated {
+            text-align: center;
+            color: var(--text-secondary);
+            font-size: 12px;
+            margin-top: 30px;
+            padding-bottom: 20px;
+        }
+
+        /* ボトムナビゲーション */
+        .bottom-nav {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            background: var(--bg-card);
+            border-top: 1px solid var(--border-color);
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            padding: 8px;
+            padding-bottom: calc(8px + env(safe-area-inset-bottom));
+            z-index: 1000;
+        }
+
+        .nav-item {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 8px;
+            color: var(--text-secondary);
+            font-size: 11px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            border-radius: 8px;
+        }
+
+        .nav-item.active {
+            color: var(--accent-green);
+            background: rgba(0, 255, 136, 0.1);
+        }
+
+        .nav-icon {
+            font-size: 24px;
+            margin-bottom: 4px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>配当ウォッチャー</h1>
+            <p class="subtitle">日本株の配当利回りを追跡</p>
+        </header>
+
+        <div id="message"></div>
+
+        <!-- タブ1: 銘柄追加 -->
+        <div id="tab-add" class="tab-content active">
+            <div class="add-stock-form">
+                <div class="form-group">
+                    <label for="stockCode">証券コード</label>
+                    <input 
+                        type="text" 
+                        id="stockCode" 
+                        placeholder="例: 7203"
+                        maxlength="4"
+                        pattern="[0-9]*"
+                        inputmode="numeric"
+                    >
+                    <p class="hint">4桁の証券コードを入力してください</p>
+                </div>
+                <button onclick="addStock()">銘柄を追加</button>
+            </div>
+
+            <button class="refresh-btn" onclick="refreshAllStocks()">
+                <span>🔄</span>
+                <span>すべて更新</span>
+            </button>
+
+            <div class="stats">
+                <div class="stat-card">
+                    <div class="stat-label">登録銘柄数</div>
+                    <div class="stat-value" id="totalStocks">0</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-label">平均利回り</div>
+                    <div class="stat-value" id="avgYield">--%</div>
+                </div>
+            </div>
+
+            <div id="stockList" class="stock-list"></div>
+        </div>
+
+        <!-- タブ2: 利回りランキング -->
+        <div id="tab-yield" class="tab-content">
+            <h2 style="font-size: 20px; margin-bottom: 20px; color: var(--accent-green);">📊 配当利回りランキング</h2>
+            <div id="yieldRanking" class="stock-list"></div>
+        </div>
+
+        <!-- タブ3: セクター別 -->
+        <div id="tab-sector" class="tab-content">
+            <h2 style="font-size: 20px; margin-bottom: 20px; color: var(--accent-blue);">🏢 セクター別表示</h2>
+            <div id="sectorView"></div>
+        </div>
+
+        <!-- タブ4: 配当金額ランキング -->
+        <div id="tab-amount" class="tab-content">
+            <h2 style="font-size: 20px; margin-bottom: 20px; color: var(--accent-yellow);">💰 配当金額ランキング</h2>
+            <div id="amountRanking" class="stock-list"></div>
+        </div>
+
+        <!-- タブ5: ポートフォリオ -->
+        <div id="tab-portfolio" class="tab-content">
+            <h2 style="font-size: 20px; margin-bottom: 20px;">💼 ポートフォリオ分析</h2>
+            <div id="portfolioSummary"></div>
+            <div id="portfolioList" class="stock-list"></div>
+        </div>
+
+        <div class="last-updated" id="lastUpdated"></div>
+    </div>
+
+    <!-- ボトムナビゲーション -->
+    <div class="bottom-nav">
+        <div class="nav-item active" onclick="switchTab('add')">
+            <div class="nav-icon">➕</div>
+            <div>追加</div>
+        </div>
+        <div class="nav-item" onclick="switchTab('yield')">
+            <div class="nav-icon">📊</div>
+            <div>利回り</div>
+        </div>
+        <div class="nav-item" onclick="switchTab('sector')">
+            <div class="nav-icon">🏢</div>
+            <div>セクター</div>
+        </div>
+        <div class="nav-item" onclick="switchTab('amount')">
+            <div class="nav-icon">💰</div>
+            <div>配当額</div>
+        </div>
+        <div class="nav-item" onclick="switchTab('portfolio')">
+            <div class="nav-icon">💼</div>
+            <div>資産</div>
+        </div>
+    </div>
+
+    <script>
+        const STORAGE_KEY = 'dividend_stocks';
+        const PORTFOLIO_KEY = 'dividend_portfolio';
+
+        // セクター定義
+        const SECTOR_MAP = {
+            '1': '水産・農林業', '2': '鉱業', '3': '建設業', '4': '食料品',
+            '5': '繊維製品', '6': 'パルプ・紙', '7': '化学', '8': '医薬品',
+            '9': '石油・石炭製品', '10': 'ゴム製品', '11': 'ガラス・土石製品',
+            '12': '鉄鋼', '13': '非鉄金属', '14': '金属製品', '15': '機械',
+            '16': '電気機器', '17': '輸送用機器', '18': 'その他製品',
+            '19': '電気・ガス業', '20': '陸運業', '21': '海運業', '22': '空運業',
+            '23': '倉庫・運輸', '24': '情報・通信業', '25': '卸売業', '26': '小売業',
+            '27': '銀行業', '28': '証券業', '29': '保険業', '30': 'その他金融業',
+            '31': '不動産業', '32': 'サービス業'
+        };
+
+        function getSectorFromCode(code) {
+            const firstDigit = code.charAt(0);
+            const firstTwo = code.substring(0, 2);
+            
+            if (code >= '1300' && code <= '1399') return SECTOR_MAP['1'];
+            if (code >= '1400' && code <= '1499') return SECTOR_MAP['2'];
+            if (code >= '1500' && code <= '1999') return SECTOR_MAP['3'];
+            if (code >= '2000' && code <= '2999') return SECTOR_MAP['4'];
+            if (code >= '3000' && code <= '3999') return SECTOR_MAP['5'];
+            if (code >= '3500' && code <= '3699') return SECTOR_MAP['6'];
+            if (code >= '4000' && code <= '4999') return SECTOR_MAP['7'];
+            if (code >= '4500' && code <= '4599') return SECTOR_MAP['8'];
+            if (code >= '5000' && code <= '5099') return SECTOR_MAP['9'];
+            if (code >= '5100' && code <= '5199') return SECTOR_MAP['10'];
+            if (code >= '5200' && code <= '5399') return SECTOR_MAP['11'];
+            if (code >= '5400' && code <= '5499') return SECTOR_MAP['12'];
+            if (code >= '5700' && code <= '5799') return SECTOR_MAP['13'];
+            if (code >= '5800' && code <= '5999') return SECTOR_MAP['14'];
+            if (code >= '6000' && code <= '6499') return SECTOR_MAP['15'];
+            if (code >= '6500' && code <= '6999') return SECTOR_MAP['16'];
+            if (code >= '7000' && code <= '7499') return SECTOR_MAP['17'];
+            if (code >= '7500' && code <= '7999') return SECTOR_MAP['18'];
+            if (code >= '9000' && code <= '9099') return SECTOR_MAP['19'];
+            if (code >= '9100' && code <= '9199') return SECTOR_MAP['20'];
+            if (code >= '9200' && code <= '9299') return SECTOR_MAP['21'];
+            if (code >= '9300' && code <= '9399') return SECTOR_MAP['22'];
+            if (code >= '9400' && code <= '9499') return SECTOR_MAP['23'];
+            if (code >= '9500' && code <= '9599') return SECTOR_MAP['24'];
+            if (code >= '9600' && code <= '9699') return SECTOR_MAP['25'];
+            if (code >= '2500' && code <= '2799') return SECTOR_MAP['26'];
+            if (code >= '8300' && code <= '8399') return SECTOR_MAP['27'];
+            if (code >= '8600' && code <= '8699') return SECTOR_MAP['28'];
+            if (code >= '8700' && code <= '8799') return SECTOR_MAP['29'];
+            if (code >= '8400' && code <= '8599') return SECTOR_MAP['30'];
+            if (code >= '8800' && code <= '8899') return SECTOR_MAP['31'];
+            if (code >= '9700' && code <= '9999') return SECTOR_MAP['32'];
+            
+            return 'その他';
+        }
+
+        function loadStocks() {
+            const stored = localStorage.getItem(STORAGE_KEY);
+            return stored ? JSON.parse(stored) : [];
+        }
+
+        function saveStocks(stocks) {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(stocks));
+        }
+
+        function loadPortfolio() {
+            const stored = localStorage.getItem(PORTFOLIO_KEY);
+            return stored ? JSON.parse(stored) : {};
+        }
+
+        function savePortfolio(portfolio) {
+            localStorage.setItem(PORTFOLIO_KEY, JSON.stringify(portfolio));
+        }
+
+        function showMessage(message, type = 'success') {
+            const messageDiv = document.getElementById('message');
+            messageDiv.className = type;
+            messageDiv.textContent = message;
+            messageDiv.style.display = 'block';
+            
+            setTimeout(() => {
+                messageDiv.style.display = 'none';
+            }, 3000);
+        }
+
+        async function fetchStockData(code) {
+            try {
+                const ticker = code + '.T';
+                const url = `https://query1.finance.yahoo.com/v8/finance/chart/${ticker}`;
+                
+                const response = await fetch(url);
+                if (!response.ok) throw new Error('データ取得失敗');
+                
+                const data = await response.json();
+                const quote = data.chart.result[0];
+                
+                const price = quote.meta.regularMarketPrice;
+                const name = quote.meta.longName || quote.meta.shortName || code;
+                
+                const summaryUrl = `https://query1.finance.yahoo.com/v11/finance/quoteSummary/${ticker}?modules=summaryDetail`;
+                const summaryResponse = await fetch(summaryUrl);
+                let dividend = 0;
+                let dividendYield = 0;
+                
+                if (summaryResponse.ok) {
+                    const summaryData = await summaryResponse.json();
+                    const summary = summaryData.quoteSummary.result[0].summaryDetail;
+                    dividend = summary.dividendRate?.raw || summary.trailingAnnualDividendRate?.raw || 0;
+                    dividendYield = summary.dividendYield?.raw || 0;
+                }
+                
+                if (dividendYield === 0 && dividend > 0 && price > 0) {
+                    dividendYield = dividend / price;
+                }
+                
+                return {
+                    code: code,
+                    name: name,
+                    price: price,
+                    dividend: dividend,
+                    dividendYield: dividendYield * 100,
+                    sector: getSectorFromCode(code),
+                    lastUpdated: new Date().toISOString()
+                };
+            } catch (error) {
+                console.error('取得エラー:', error);
+                return null;
+            }
+        }
+
+        async function addStock() {
+            const input = document.getElementById('stockCode');
+            const code = input.value.trim();
+            
+            if (!code || !/^\d{4}$/.test(code)) {
+                showMessage('4桁の証券コードを入力してください', 'error');
+                return;
+            }
+            
+            const stocks = loadStocks();
+            if (stocks.some(s => s.code === code)) {
+                showMessage('この銘柄は既に登録されています', 'error');
+                return;
+            }
+            
+            const button = event.target;
+            button.disabled = true;
+            button.textContent = '取得中...';
+            
+            const stockData = await fetchStockData(code);
+            
+            if (stockData) {
+                stocks.push(stockData);
+                saveStocks(stocks);
+                input.value = '';
+                showMessage('銘柄を追加しました', 'success');
+                renderAllViews();
+            } else {
+                showMessage('銘柄情報の取得に失敗しました', 'error');
+            }
+            
+            button.disabled = false;
+            button.textContent = '銘柄を追加';
+        }
+
+        function deleteStock(code) {
+            if (!confirm('この銘柄を削除しますか？')) return;
+            
+            let stocks = loadStocks();
+            stocks = stocks.filter(s => s.code !== code);
+            saveStocks(stocks);
+            
+            // ポートフォリオからも削除
+            const portfolio = loadPortfolio();
+            delete portfolio[code];
+            savePortfolio(portfolio);
+            
+            showMessage('銘柄を削除しました', 'success');
+            renderAllViews();
+        }
+
+        async function refreshAllStocks() {
+            const stocks = loadStocks();
+            if (stocks.length === 0) {
+                showMessage('登録されている銘柄がありません', 'error');
+                return;
+            }
+            
+            const button = event.target;
+            button.disabled = true;
+            const originalHTML = button.innerHTML;
+            button.innerHTML = '<span>⏳</span><span>更新中...</span>';
+            
+            const updatedStocks = [];
+            for (const stock of stocks) {
+                const data = await fetchStockData(stock.code);
+                if (data) {
+                    updatedStocks.push(data);
+                } else {
+                    updatedStocks.push(stock);
+                }
+            }
+            
+            saveStocks(updatedStocks);
+            renderAllViews();
+            showMessage('すべての銘柄を更新しました', 'success');
+            
+            button.disabled = false;
+            button.innerHTML = originalHTML;
+        }
+
+        function updateStats() {
+            const stocks = loadStocks();
+            document.getElementById('totalStocks').textContent = stocks.length;
+            
+            if (stocks.length > 0) {
+                const avgYield = stocks.reduce((sum, s) => sum + s.dividendYield, 0) / stocks.length;
+                document.getElementById('avgYield').textContent = avgYield.toFixed(2) + '%';
+            } else {
+                document.getElementById('avgYield').textContent = '--%';
+            }
+        }
+
+        function renderStockItem(stock, index = null, showSector = false) {
+            let rankBadge = '';
+            if (index !== null) {
+                const rankClass = index === 0 ? 'rank-1' : index === 1 ? 'rank-2' : index === 2 ? 'rank-3' : 'rank-other';
+                rankBadge = `<div class="rank-badge ${rankClass}">${index + 1}</div>`;
+            }
+
+            return `
+                <div class="stock-item">
+                    ${rankBadge}
+                    <div class="stock-header">
+                        <div class="stock-info">
+                            <div class="stock-code">${stock.code}</div>
+                            <div class="stock-name">${stock.name}</div>
+                            ${showSector ? `<div class="sector-badge">${stock.sector}</div>` : ''}
+                        </div>
+                        <button class="delete-btn" onclick="deleteStock('${stock.code}')">×</button>
+                    </div>
+                    <div class="stock-data">
+                        <div class="data-item">
+                            <div class="data-label">株価</div>
+                            <div class="data-value">¥${stock.price?.toFixed(0) || '-'}</div>
+                        </div>
+                        <div class="data-item">
+                            <div class="data-label">配当金</div>
+                            <div class="data-value">¥${stock.dividend?.toFixed(2) || '-'}</div>
+                        </div>
+                        <div class="data-item">
+                            <div class="data-label">利回り</div>
+                            <div class="data-value yield-value">${stock.dividendYield?.toFixed(2) || '0.00'}%</div>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        function renderMainList() {
+            const stocks = loadStocks();
+            const listDiv = document.getElementById('stockList');
+            
+            if (stocks.length === 0) {
+                listDiv.innerHTML = `
+                    <div class="empty-state">
+                        <div class="empty-state-icon">📊</div>
+                        <p>銘柄が登録されていません</p>
+                        <p style="font-size: 12px; margin-top: 8px;">証券コードを入力して追加してください</p>
+                    </div>
+                `;
+                return;
+            }
+            
+            stocks.sort((a, b) => b.dividendYield - a.dividendYield);
+            listDiv.innerHTML = stocks.map((stock, index) => renderStockItem(stock, null, true)).join('');
+        }
+
+        function renderYieldRanking() {
+            const stocks = loadStocks();
+            const rankingDiv = document.getElementById('yieldRanking');
+            
+            if (stocks.length === 0) {
+                rankingDiv.innerHTML = `
+                    <div class="empty-state">
+                        <div class="empty-state-icon">📊</div>
+                        <p>銘柄が登録されていません</p>
+                    </div>
+                `;
+                return;
+            }
+            
+            const sorted = [...stocks].sort((a, b) => b.dividendYield - a.dividendYield);
+            rankingDiv.innerHTML = sorted.map((stock, index) => renderStockItem(stock, index, false)).join('');
+        }
+
+        function renderSectorView() {
+            const stocks = loadStocks();
+            const sectorDiv = document.getElementById('sectorView');
+            
+            if (stocks.length === 0) {
+                sectorDiv.innerHTML = `
+                    <div class="empty-state">
+                        <div class="empty-state-icon">🏢</div>
+                        <p>銘柄が登録されていません</p>
+                    </div>
+                `;
+                return;
+            }
+            
+            const bySector = {};
+            stocks.forEach(stock => {
+                const sector = stock.sector || 'その他';
+                if (!bySector[sector]) bySector[sector] = [];
+                bySector[sector].push(stock);
+            });
+            
+            let html = '';
+            Object.keys(bySector).sort().forEach(sector => {
+                const sectorStocks = bySector[sector].sort((a, b) => b.dividendYield - a.dividendYield);
+                html += `
+                    <div class="sector-group">
+                        <div class="sector-header">
+                            <div class="sector-title">${sector}</div>
+                            <div class="sector-count">${sectorStocks.length}銘柄</div>
+                        </div>
+                        <div class="stock-list">
+                            ${sectorStocks.map(stock => renderStockItem(stock, null, false)).join('')}
+                        </div>
+                    </div>
+                `;
+            });
+            
+            sectorDiv.innerHTML = html;
+        }
+
+        function renderAmountRanking() {
+            const stocks = loadStocks();
+            const rankingDiv = document.getElementById('amountRanking');
+            
+            if (stocks.length === 0) {
+                rankingDiv.innerHTML = `
+                    <div class="empty-state">
+                        <div class="empty-state-icon">💰</div>
+                        <p>銘柄が登録されていません</p>
+                    </div>
+                `;
+                return;
+            }
+            
+            const sorted = [...stocks].sort((a, b) => b.dividend - a.dividend);
+            rankingDiv.innerHTML = sorted.map((stock, index) => renderStockItem(stock, index, false)).join('');
+        }
+
+        function renderPortfolio() {
+            const stocks = loadStocks();
+            const portfolio = loadPortfolio();
+            const summaryDiv = document.getElementById('portfolioSummary');
+            const listDiv = document.getElementById('portfolioList');
+            
+            if (stocks.length === 0) {
+                summaryDiv.innerHTML = '';
+                listDiv.innerHTML = `
+                    <div class="empty-state">
+                        <div class="empty-state-icon">💼</div>
+                        <p>銘柄が登録されていません</p>
+                    </div>
+                `;
+                return;
+            }
+            
+            let totalAnnualDividend = 0;
+            
+            const portfolioHTML = stocks.map(stock => {
+                const shares = portfolio[stock.code] || 0;
+                const annualDividend = stock.dividend * shares;
+                totalAnnualDividend += annualDividend;
+                
+                return `
+                    <div class="portfolio-form">
+                        <div class="stock-header" style="margin-bottom: 12px;">
+                            <div class="stock-info">
+                                <div class="stock-code">${stock.code}</div>
+                                <div class="stock-name">${stock.name}</div>
+                            </div>
+                        </div>
+                        <div class="portfolio-input-group">
+                            <div>
+                                <label style="margin-bottom: 4px;">保有株数</label>
+                                <input 
+                                    type="number" 
+                                    id="shares-${stock.code}"
+                                    value="${shares}"
+                                    placeholder="0"
+                                    min="0"
+                                    inputmode="numeric"
+                                >
+                            </div>
+                            <button onclick="updateShares('${stock.code}')">保存</button>
+                        </div>
+                        ${shares > 0 ? `
+                            <div style="margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--border-color); display: flex; justify-content: space-between; font-size: 14px;">
+                                <span style="color: var(--text-secondary);">年間配当予想</span>
+                                <span style="color: var(--accent-green); font-weight: 700; font-family: 'JetBrains Mono', monospace;">¥${annualDividend.toFixed(0).replace(/\B(?=(\d{3})+(?!\d))/g, ',')}</span>
+                            </div>
+                        ` : ''}
+                    </div>
+                `;
+            }).join('');
+            
+            summaryDiv.innerHTML = `
+                <div class="portfolio-summary">
+                    <div class="portfolio-total">年間配当収入（予想）</div>
+                    <div class="portfolio-amount">¥${totalAnnualDividend.toFixed(0).replace(/\B(?=(\d{3})+(?!\d))/g, ',')}</div>
+                    <div class="portfolio-period">月額: ¥${(totalAnnualDividend / 12).toFixed(0).replace(/\B(?=(\d{3})+(?!\d))/g, ',')}</div>
+                </div>
+            `;
+            
+            listDiv.innerHTML = portfolioHTML;
+        }
+
+        function updateShares(code) {
+            const input = document.getElementById(`shares-${code}`);
+            const shares = parseInt(input.value) || 0;
+            
+            const portfolio = loadPortfolio();
+            if (shares > 0) {
+                portfolio[code] = shares;
+            } else {
+                delete portfolio[code];
+            }
+            savePortfolio(portfolio);
+            
+            showMessage('保有株数を更新しました', 'success');
+            renderPortfolio();
+        }
+
+        function renderAllViews() {
+            updateStats();
+            renderMainList();
+            renderYieldRanking();
+            renderSectorView();
+            renderAmountRanking();
+            renderPortfolio();
+            
+            const stocks = loadStocks();
+            if (stocks.length > 0 && stocks[0].lastUpdated) {
+                const lastUpdate = new Date(stocks[0].lastUpdated);
+                document.getElementById('lastUpdated').textContent = 
+                    `最終更新: ${lastUpdate.toLocaleString('ja-JP')}`;
+            }
+        }
+
+        function switchTab(tabName) {
+            // タブコンテンツの切り替え
+            document.querySelectorAll('.tab-content').forEach(tab => {
+                tab.classList.remove('active');
+            });
+            document.getElementById(`tab-${tabName}`).classList.add('active');
+            
+            // ナビゲーションの切り替え
+            document.querySelectorAll('.nav-item').forEach(item => {
+                item.classList.remove('active');
+            });
+            event.currentTarget.classList.add('active');
+            
+            // スクロールをトップに
+            window.scrollTo(0, 0);
+        }
+
+        // Enterキーで追加
+        document.getElementById('stockCode').addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') {
+                addStock();
+            }
+        });
+
+        // 初期表示
+        renderAllViews();
+    </script>
+</body>
+</html>
